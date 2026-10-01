@@ -503,7 +503,7 @@ dependencies = [
 [[package]]
 name = "cshm"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cshm?branch=main#9fe8a3271ddecf0846d888d038645a55687c2111"
+source = "git+https://github.com/corbet-foss/cshm?branch=main#3218fafea65b38c08edbce635500c561fd10c981"
 dependencies = [
  "bigdecimal",
  "jsonschema",
