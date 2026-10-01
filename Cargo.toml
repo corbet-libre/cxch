@@ -8,7 +8,7 @@ repository = "https://github.com/corbet-foss/cxch"
 license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
 
 [lib]
-crate-type = ["rlib", "cdylib"]
+crate-type = ["rlib"]
 
 [dependencies]
 csrh = { git = "https://github.com/corbet-foss/csrh", branch = "main" }
@@ -27,4 +27,8 @@ ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
 futures-executor = "0.3"
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+browser-coverage-runtime = { path = ".ci/coverage-runtime" }
 wasm-bindgen-test = "0.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(owned_browser_coverage)"] }

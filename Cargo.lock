@@ -204,6 +204,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "browser-coverage-runtime"
+version = "0.0.0"
+dependencies = [
+ "minicov 0.3.9",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -252,7 +260,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 [[package]]
 name = "cgrd"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cgrd?branch=main#540db6bb67af34d4eae99fc3d05c3d3af1943ed8"
+source = "git+https://github.com/corbet-foss/cgrd?branch=main#d1cacbdb863534183d27de468359f657aa7174fa"
 dependencies = [
  "bigdecimal",
  "cpns",
@@ -260,6 +268,7 @@ dependencies = [
  "csgn",
  "cshm",
  "ed25519-dalek",
+ "geographiclib-rs",
  "precis-profiles",
  "rustrict",
  "serde",
@@ -360,7 +369,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 [[package]]
 name = "cnvl"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cnvl?branch=main#34352ba3ac608aea740232b451c7f351e4abd9a9"
+source = "git+https://github.com/corbet-foss/cnvl?branch=main#eabf269b5d1d85a194911dbd19f6cf49d34892ea"
 dependencies = [
  "chacha20poly1305",
  "ckmg",
@@ -394,7 +403,7 @@ dependencies = [
 [[package]]
 name = "cpfl"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cpfl?branch=main#8635759841ab505536c65273d03c11d1b1b9d8fa"
+source = "git+https://github.com/corbet-foss/cpfl?branch=main#038750818f149b5c1736f74baa36633f26cf75b0"
 dependencies = [
  "blake3",
  "cgrd",
@@ -415,7 +424,7 @@ dependencies = [
 [[package]]
 name = "cpns"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cpns?branch=main#85674ab2e70f11051ba30ab44a8c7d3301ac6ec1"
+source = "git+https://github.com/corbet-foss/cpns?branch=main#7b189964a9513f937ba774d603d4b5a327df640b"
 dependencies = [
  "getrandom 0.4.3",
  "sha2",
@@ -506,7 +515,7 @@ dependencies = [
 [[package]]
 name = "csrh"
 version = "0.1.0"
-source = "git+https://github.com/corbet-foss/csrh?branch=main#7e9556401e710adeba49768b9d47faca94d17b18"
+source = "git+https://github.com/corbet-foss/csrh?branch=main#016b156befec58a15770abcf540d328a3a42d8f1"
 dependencies = [
  "cgrd",
  "cpfl",
@@ -552,7 +561,7 @@ dependencies = [
 [[package]]
 name = "cwst"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cwst?branch=main#1e3b964468aa9c18ab933842767008fadcbfc87e"
+source = "git+https://github.com/corbet-foss/cwst?branch=main#f1681ebb167f3d3328f994a6e5d8d5c44f5e68ea"
 dependencies = [
  "atomicwrites",
  "blake3",
@@ -576,6 +585,7 @@ dependencies = [
 name = "cxch"
 version = "0.1.0"
 dependencies = [
+ "browser-coverage-runtime",
  "cgrd",
  "ckmg",
  "cnvl",
@@ -842,6 +852,15 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "geographiclib-rs"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5a7f08910fd98737a6eda7568e7c5e645093e073328eeef49758cfe8b0489c7"
+dependencies = [
+ "libm",
 ]
 
 [[package]]
@@ -1182,6 +1201,15 @@ name = "minicov"
 version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4869b6a491569605d66d3952bcdf03df789e5b536e5f0cf7758a7f08a55ae24d"
+dependencies = [
+ "cc",
+ "walkdir",
+]
+
+[[package]]
+name = "minicov"
+version = "0.3.9"
+source = "git+https://github.com/Amanieu/minicov?branch=master#03886b886ce16b9309ddd38e4824970e70fc0588"
 dependencies = [
  "cc",
  "walkdir",
@@ -2077,7 +2105,7 @@ dependencies = [
  "cast",
  "js-sys",
  "libm",
- "minicov",
+ "minicov 0.3.8",
  "nu-ansi-term",
  "num-traits",
  "oorandom",
