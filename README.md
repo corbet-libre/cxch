@@ -11,22 +11,42 @@ is exposed before live authority and shared durable checkpoint integration.
 
 ## Scope
 
-Exchange owns automatic give-first private-profile key exchange between members.
-A request carries the requester's working current key first. The profile owner
-rechecks both public publications, blocks, expiry and rules through their owners
-before releasing its own current key. Profile ciphertext is read through Link;
-keys and exchange calls travel peer to peer through Mesh.
+### Purpose
 
-The owner receives every accept/reject notice with full reasons; a rejected
-requester learns only the failing field. Received approved keys are cached in the
-Vault for the exact owner/revision. Exchange never adds manual approval, releases
-someone else's cached key, reveals owner rules/values, counts public-card views,
-or sends keys through Forum. Match tokens are outside the initial scope.
+`cxch` automatically decides, by the owner's rules, who receives the key to a member's private profile, peer to peer with give-first look-back.
 
-Its lifecycle is idle, own-key offered, checking, then released/rejected/expired.
-Publication requires authenticated current authority and one combined durable
-checkpoint, including replay state and pending outputs. Tests must prove working
-give-first keys, mutual look-back, restricted rejection detail, owner notices,
-replay safety, discard on rejection, changed/forged inputs and no key in Forum
-traffic. [The contract](docs/CONTRACT.md) separates implemented local inspection
-from the pending authenticated exchange and release adapters.
+### Owns
+
+| Area | What `cxch` does |
+|---|---|
+| Give-first requests | Key requests carry the requester's own current key first. |
+| Owner re-check | The owner re-checks both public bundles, blocks, expiry, and rules before any release. |
+| Notices | Every accept and reject notifies the owner with full reasons; a rejected requester learns only the failing field. |
+| Received keys | Received profiles are opened and approved keys are cached in the Vault under the exact owner and revision. |
+| Transport | Profile ciphertext travels through Link; exchange calls travel peer to peer through Mesh. |
+
+### Never
+
+| `cxch` never |
+|---|
+| Adds manual approval. |
+| Sends keys through servers or Forum, even as fallback, or performs a blind swap through `cfrm`. |
+| Releases another owner's cached key. |
+| Checks private data at `cfrm`. |
+| Leaks the owner's rules or values. |
+| Counts public-card views. |
+| Issues match tokens in the current scope. |
+
+### States
+
+Idle, own key offered, checking, then released, rejected, or expired. An accepted key is cached with its exact owner and revision.
+
+### Test obligations
+
+| Area | What tests prove |
+|---|---|
+| Give-first flow | The requester supplies a working key to its own current profile first, the owner re-checks, and accept gives mutual look-back. |
+| Rejection privacy | Reject names only the failing field; both outcomes notify the owner while public reads do not. |
+| Failure handling | Stale ciphertext, changed rules, and forged requesters fail; rejected keys are discarded. |
+| Safety | A replay journal is kept and no key appears in Forum traffic. |
+| General discipline | Identical native and Wasm test vectors, full line and branch coverage with real round trips, injected delay, duplication, loss, cancellation, clock regression, corruption, and storage conflicts, atomic publication, per-community isolation, and bounded work with no secrets in errors. |
