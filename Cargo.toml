@@ -4,25 +4,25 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 description = "Exchange for device-side community composition"
-repository = "https://github.com/corbet-foss/cxch"
+repository = "https://git.corbet.ch/corbet-foss/cxch.git"
 license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
 
 [lib]
 crate-type = ["rlib"]
 
 [dependencies]
-csrh = { git = "https://github.com/corbet-foss/csrh", branch = "main" }
-cpfl = { git = "https://github.com/corbet-foss/cpfl", branch = "main" }
-cgrd = { git = "https://github.com/corbet-foss/cgrd", branch = "main", default-features = false }
-cshm = { git = "https://github.com/corbet-foss/cshm", branch = "main" }
-cnvl = { git = "https://github.com/corbet-foss/cnvl", branch = "main" }
+csrh = { git = "https://git.corbet.ch/corbet-foss/csrh.git", branch = "v01" }
+cpfl = { git = "https://git.corbet.ch/corbet-foss/cpfl.git", branch = "v01" }
+cgrd = { git = "https://git.corbet.ch/corbet-foss/cgrd.git", branch = "v01", default-features = false }
+cshm = { git = "https://git.corbet.ch/corbet-foss/cshm.git", branch = "v01" }
+cnvl = { git = "https://git.corbet.ch/corbet-foss/cnvl.git", branch = "v01" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
-ckmg = { git = "https://github.com/corbet-foss/ckmg", branch = "main" }
-cwst = { git = "https://github.com/corbet-foss/cwst", branch = "main" }
-csgn = { git = "https://github.com/corbet-foss/csgn", branch = "main", default-features = false, features = ["volatile-signer"] }
+ckmg = { git = "https://git.corbet.ch/corbet-foss/ckmg.git", branch = "v01" }
+cwst = { git = "https://git.corbet.ch/corbet-foss/cwst.git", branch = "v01" }
+csgn = { git = "https://git.corbet.ch/corbet-foss/csgn.git", branch = "v01", default-features = false, features = ["volatile-signer"] }
 ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
 futures-executor = "0.3"
 

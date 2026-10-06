@@ -7,8 +7,8 @@ use ckmg::{
 use cpfl::{DeviceSigner, Draft, PortableCodec};
 use csgn::{Kind, SecretKey, Signer};
 use csrh::{Input, Verification, recheck};
-use cxch::{Error, Offer, inspect};
-use ed25519_dalek::{Signer as _, SigningKey};
+use cxch::{Error, Offer, inspect, inspect_transfer};
+use ed25519_dalek::{Digest, Sha512, Signer as _, SigningKey};
 use serde_json::json;
 
 #[cfg(target_arch = "wasm32")]
@@ -28,6 +28,9 @@ impl DeviceSigner for Device {
     fn public_key(&self) -> [u8; 32] {
         self.0.verifying_key().to_bytes()
     }
+    fn hpke_public_key(&self) -> Result<[u8; 32], cpfl::Error> {
+        Ok(self.0.verifying_key().to_montgomery().to_bytes())
+    }
     fn sign(&mut self, bytes: &[u8]) -> Result<[u8; 64], cpfl::Error> {
         Ok(self.0.sign(bytes).to_bytes())
     }
@@ -43,7 +46,9 @@ fn schema() -> cshm::Schema {
 })).unwrap()
 }
 struct Fixture {
-    cipher: ckmg::passkey::StoreCipher,
+    hpke: [u8; 32],
+    device: [u8; 32],
+    member: String,
     wrapped: Vec<u8>,
     wire: Vec<u8>,
     keys: csgn::KeyRing,
@@ -99,7 +104,11 @@ impl Fixture {
             json!({"community":"garden","revision":1,"policy_epoch":2,"content":{"members":[],"devices":[]}}),
         );
         let mut fixture = Self {
-            cipher: store_cipher(&PrfOutput::from_bytes(&[3; 32]).unwrap(), "garden").unwrap(),
+            hpke: Sha512::digest(device.0.as_bytes())[..32]
+                .try_into()
+                .unwrap(),
+            device: device.public_key(),
+            member: member.into(),
             wrapped: vec![],
             wire: vec![],
             keys: issuer.key_ring().clone(),
@@ -121,9 +130,8 @@ impl Fixture {
                 vec![1],
                 0,
                 &mut device,
-                &cipher,
+                &fixture.custody(),
                 &PortableCodec,
-                &mut SystemEntropy,
                 &clean,
             )
             .unwrap()
@@ -147,12 +155,48 @@ impl Fixture {
             .to_vec();
         fixture
     }
-    fn key(&self) -> cnvl::ReadKey {
+    fn custody(&self) -> cnvl::Custodian<'_> {
+        cnvl::Custodian::from_keys(&self.hpke, &[44; 32], "garden", &self.member, self.device)
+            .unwrap()
+    }
+    fn key(&self) -> cnvl::ReadKey<'_> {
         let publication = cpfl::Publication::from_bytes(&self.wire).unwrap();
         let verified =
             cpfl::verify_publication(&publication, &self.policy(), &self.schema, 1, &clean)
                 .unwrap();
-        cnvl::ReadKey::unwrap(&self.cipher, verified.context(), &self.wrapped).unwrap()
+        self.custody()
+            .restore(
+                verified.context(),
+                &cnvl::WrappedReadKey::from_bytes(&self.wrapped).unwrap(),
+            )
+            .unwrap()
+    }
+    fn transfer_to(&self, recipient: &Fixture, nonce: [u8; 32]) -> cnvl::KeyTransfer {
+        let source = cpfl::Publication::from_bytes(&self.wire).unwrap();
+        let destination = cpfl::Publication::from_bytes(&recipient.wire).unwrap();
+        let source_bundle: cgrd::Bundle = serde_json::from_slice(&source.public_bundle).unwrap();
+        let destination_bundle: cgrd::Bundle =
+            serde_json::from_slice(&destination.public_bundle).unwrap();
+        let sender = cgrd::verify_recipient_with_contact(
+            &source_bundle,
+            &self.member,
+            &self.policy(),
+            &self.schema,
+            &clean,
+        )
+        .unwrap();
+        let receiver = cgrd::verify_recipient_with_contact(
+            &destination_bundle,
+            &recipient.member,
+            &recipient.policy(),
+            &recipient.schema,
+            &clean,
+        )
+        .unwrap();
+        // Real original crypto prepares a test capsule. This proves no outgoing
+        // Exchange permission, replay journal, live G3 or Mesh acceptance.
+        let binding = cnvl::TransferContext::new(&self.wire, &recipient.wire, 1, 1, nonce).unwrap();
+        self.key().release(&sender, &receiver, &binding).unwrap()
     }
     fn policy(&self) -> cgrd::PublishedPolicy<'_> {
         cgrd::PublishedPolicy {
@@ -390,6 +434,174 @@ shared!(
             Offer::from_bytes(repeated.as_bytes(), 1100),
             Err(Error::Invalid)
         ));
+    }
+);
+
+shared!(
+    sealed_give_first_uses_exact_publications_nonce_and_owner_custody,
+    {
+        let alice = Fixture::new("alice", 34, vec![]).await;
+        let bob = Fixture::new("bob", 50, vec![]).await;
+        let policy = alice.policy();
+        let verification = Verification {
+            policy: &policy,
+            signed_schema: &alice.schema,
+        };
+        let inputs = (alice.input("alice"), bob.input("bob"));
+        let pair = recheck(inputs.0, inputs.1, &verification, &clean).unwrap();
+        let offer = Offer::new(&pair, [7; 32], 1100, 1200).unwrap();
+        let transfer = alice.transfer_to(&bob, offer.nonce());
+        let encoded = transfer.to_bytes().unwrap();
+        let transfer = cnvl::KeyTransfer::from_bytes(&encoded).unwrap();
+        let custody = bob.custody();
+        let inspected =
+            inspect_transfer(&offer, inputs, &verification, &transfer, &custody, &clean).unwrap();
+        assert!(inspected.decision().is_match());
+        assert_eq!(inspected.requester_profile().private["secret"], json!(true));
+
+        assert!(matches!(
+            inspect_transfer(
+                &offer,
+                inputs,
+                &verification,
+                &transfer,
+                &alice.custody(),
+                &clean
+            ),
+            Err(Error::GiveFirst)
+        ));
+        let wrong_nonce = Offer::new(&pair, [8; 32], 1100, 1200).unwrap();
+        assert!(matches!(
+            inspect_transfer(
+                &wrong_nonce,
+                inputs,
+                &verification,
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::GiveFirst)
+        ));
+        for field in ["enc", "ciphertext"] {
+            let mut wire: serde_json::Value = serde_json::from_slice(&encoded).unwrap();
+            wire[field][0] = json!(wire[field][0].as_u64().unwrap() ^ 1);
+            let tampered =
+                cnvl::KeyTransfer::from_bytes(&serde_json::to_vec(&wire).unwrap()).unwrap();
+            assert!(matches!(
+                inspect_transfer(&offer, inputs, &verification, &tampered, &custody, &clean),
+                Err(Error::GiveFirst)
+            ));
+        }
+        let mut expired = alice.policy();
+        expired.policy.now = 1200;
+        assert!(matches!(
+            inspect_transfer(
+                &offer,
+                inputs,
+                &Verification {
+                    policy: &expired,
+                    signed_schema: &alice.schema
+                },
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::Expired)
+        ));
+        let mut newer = inputs.0;
+        newer.minimum_revision = 2;
+        assert!(matches!(
+            inspect_transfer(
+                &offer,
+                (newer, inputs.1),
+                &verification,
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::Publication)
+        ));
+
+        // A newly signed owner publication, even for the same actual device/key,
+        // cannot adopt a capsule sent against the old exact publication.
+        let changed = Fixture::new("bob", 50, vec![range("40", "60")]).await;
+        let current_inputs = (inputs.0, changed.input("bob"));
+        assert!(matches!(
+            inspect_transfer(
+                &offer,
+                current_inputs,
+                &verification,
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::Binding)
+        ));
+        let current_pair =
+            recheck(current_inputs.0, current_inputs.1, &verification, &clean).unwrap();
+        let current_offer = Offer::new(&current_pair, offer.nonce(), 1100, 1200).unwrap();
+        assert!(matches!(
+            inspect_transfer(
+                &current_offer,
+                current_inputs,
+                &verification,
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::GiveFirst)
+        ));
+        let current_transfer = alice.transfer_to(&changed, current_offer.nonce());
+        let rejected = inspect_transfer(
+            &current_offer,
+            current_inputs,
+            &verification,
+            &current_transfer,
+            &changed.custody(),
+            &clean,
+        )
+        .unwrap();
+        assert!(!rejected.decision().is_match());
+        assert_eq!(rejected.decision().requester_fields(), ["age"]);
+        assert_eq!(rejected.requester_profile().private["secret"], json!(true));
+
+        // Current revocation policy still owns the gate, after a capsule was made.
+        let mut issuer =
+            Signer::new("garden", SecretKey::from_seed(&mut [11; 32]), 1000, 10000).unwrap();
+        let revocations = issuer
+            .sign(
+                Kind::RevocationListSnapshot,
+                &serde_json::to_vec(&json!({
+                    "community":"garden","revision":2,"policy_epoch":2,
+                    "content":{"members":["alice"],"devices":[]}
+                }))
+                .unwrap(),
+                1000,
+                2000,
+            )
+            .unwrap();
+        let mut revoked = alice.policy();
+        revoked.revocations = &revocations;
+        revoked.minimum_revocations_revision = 2;
+        assert!(matches!(
+            inspect_transfer(
+                &offer,
+                inputs,
+                &Verification {
+                    policy: &revoked,
+                    signed_schema: &alice.schema
+                },
+                &transfer,
+                &custody,
+                &clean
+            ),
+            Err(Error::Publication)
+        ));
+        // Inspection retains no replay state or key. Repetition proves only local
+        // decryption, never durable nonce adoption or permission to send a response.
+        assert!(
+            inspect_transfer(&offer, inputs, &verification, &transfer, &custody, &clean).is_ok()
+        );
     }
 );
 
