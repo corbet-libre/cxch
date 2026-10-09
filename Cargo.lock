@@ -260,7 +260,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 [[package]]
 name = "cgrd"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cgrd?branch=main#d1cacbdb863534183d27de468359f657aa7174fa"
+source = "git+https://github.com/corbet-foss/cgrd?branch=main#fd3929858ca29ac5c228a08bc11ac0f7e575176f"
 dependencies = [
  "bigdecimal",
  "cpns",
@@ -343,7 +343,7 @@ dependencies = [
 [[package]]
 name = "ckmg"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/ckmg?branch=main#08c47d7495b67dc28a795075d9d6ebb65667f663"
+source = "git+https://github.com/corbet-foss/ckmg?branch=main#86beae6226af7786b3dba7d2511181a4c0a276ae"
 dependencies = [
  "blake3",
  "chacha20poly1305",
@@ -369,7 +369,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 [[package]]
 name = "cnvl"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cnvl?branch=main#eabf269b5d1d85a194911dbd19f6cf49d34892ea"
+source = "git+https://github.com/corbet-foss/cnvl?branch=main#f7b669e6b62dc79786cdf1f2eeefa9dd435477fd"
 dependencies = [
  "chacha20poly1305",
  "ckmg",
@@ -403,7 +403,7 @@ dependencies = [
 [[package]]
 name = "cpfl"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cpfl?branch=main#038750818f149b5c1736f74baa36633f26cf75b0"
+source = "git+https://github.com/corbet-foss/cpfl?branch=main#d756d6bf4f570397db7180a9f2f183bccd3432a1"
 dependencies = [
  "blake3",
  "cgrd",
@@ -424,7 +424,7 @@ dependencies = [
 [[package]]
 name = "cpns"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cpns?branch=main#7b189964a9513f937ba774d603d4b5a327df640b"
+source = "git+https://github.com/corbet-foss/cpns?branch=main#1b48250510323dea37388f394d1fd5be2e04d2cb"
 dependencies = [
  "getrandom 0.4.3",
  "sha2",
@@ -435,7 +435,7 @@ dependencies = [
 [[package]]
 name = "cprz"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cprz?branch=main#29408cbba494f2eb02a7f5b6157b793a82905688"
+source = "git+https://github.com/corbet-foss/cprz?branch=main#12bb1986310cecfbc9846cf0981f458b828507a4"
 dependencies = [
  "cprz-blob",
 ]
@@ -443,7 +443,7 @@ dependencies = [
 [[package]]
 name = "cprz-blob"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cprz?branch=main#29408cbba494f2eb02a7f5b6157b793a82905688"
+source = "git+https://github.com/corbet-foss/cprz?branch=main#12bb1986310cecfbc9846cf0981f458b828507a4"
 dependencies = [
  "brotli",
 ]
@@ -451,7 +451,7 @@ dependencies = [
 [[package]]
 name = "cprz-pad"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cprz?branch=main#29408cbba494f2eb02a7f5b6157b793a82905688"
+source = "git+https://github.com/corbet-foss/cprz?branch=main#12bb1986310cecfbc9846cf0981f458b828507a4"
 
 [[package]]
 name = "cpufeatures"
@@ -465,7 +465,7 @@ dependencies = [
 [[package]]
 name = "crbk"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/crbk?branch=main#ee4f73334818e2053c7df3d123a8e3b8cc23b2cf"
+source = "git+https://github.com/corbet-foss/crbk?branch=main#5a458f97bf7310811cb71d1be86d84d26ec69500"
 dependencies = [
  "serde",
  "serde_json",
@@ -490,7 +490,7 @@ dependencies = [
 [[package]]
 name = "csgn"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/csgn?branch=main#eac891b771152b17aa3a903edfe9c129e43a371e"
+source = "git+https://github.com/corbet-foss/csgn?branch=main#f11c37e903d7f533fc546a2dc87b9f9310bee283"
 dependencies = [
  "ciborium-ll",
  "coset",
@@ -503,7 +503,7 @@ dependencies = [
 [[package]]
 name = "cshm"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cshm?branch=main#9fe8a3271ddecf0846d888d038645a55687c2111"
+source = "git+https://github.com/corbet-foss/cshm?branch=main#9c66f454d447483e8f7f93780a8e1948bbecfa89"
 dependencies = [
  "bigdecimal",
  "jsonschema",
@@ -515,7 +515,7 @@ dependencies = [
 [[package]]
 name = "csrh"
 version = "0.1.0"
-source = "git+https://github.com/corbet-foss/csrh?branch=main#016b156befec58a15770abcf540d328a3a42d8f1"
+source = "git+https://github.com/corbet-foss/csrh?branch=main#eed8ad379689d8f5997a5b27402cbda5904bb41e"
 dependencies = [
  "cgrd",
  "cpfl",
@@ -561,7 +561,7 @@ dependencies = [
 [[package]]
 name = "cwst"
 version = "0.0.0"
-source = "git+https://github.com/corbet-foss/cwst?branch=main#f1681ebb167f3d3328f994a6e5d8d5c44f5e68ea"
+source = "git+https://github.com/corbet-foss/cwst?branch=main#d3e16e17907028ac7700b2bc730eac24508a9280"
 dependencies = [
  "atomicwrites",
  "blake3",
