@@ -76,6 +76,8 @@ impl Fixture {
         let mut issuer =
             Signer::new("garden", SecretKey::from_seed(&mut [11; 32]), 1000, 10000).unwrap();
         let credential = cgrd::Credential {
+            purpose: cgrd::CredentialPurpose::CommunityCredentialV2,
+            issuance_action: "admission".into(),
             community: "garden".into(),
             member: member.into(),
             handle: "mountain".into(),
@@ -97,7 +99,7 @@ impl Fixture {
         );
         let settings = sign(
             Kind::SettingsSnapshot,
-            json!({"community":"garden","revision":1,"policy_epoch":2,"content":{"action/admission":{"all_of":[],"any_of":[],"k_of_n":null,"maximum_proof_age":null,"membership":["admitted"]}}}),
+            json!({"community":"garden","revision":1,"policy_epoch":2,"content":{"action/admission":{"all_of":[],"any_of":[],"k_of_n":null,"maximum_proof_age":null,"membership":["admitted"]},"action/other":{"all_of":[],"any_of":[],"k_of_n":null,"maximum_proof_age":null,"membership":["admitted"]}}}),
         );
         let revocations = sign(
             Kind::RevocationListSnapshot,
@@ -202,6 +204,7 @@ impl Fixture {
         cgrd::PublishedPolicy {
             policy: cgrd::Policy {
                 community: "garden",
+                expected_issuance_action: "admission",
                 keys: &self.keys,
                 now: 1100,
                 minimum_epoch: 2,
@@ -212,7 +215,6 @@ impl Fixture {
             },
             revocations: &self.revocations,
             minimum_revocations_revision: 1,
-            action: "admission",
         }
     }
     fn input<'a>(&'a self, member: &'a str) -> Input<'a> {
@@ -230,6 +232,39 @@ fn range(min: &str, max: &str) -> cgrd::Rule {
         max: max.into(),
     }
 }
+shared!(signed_issuer_action_cannot_select_exchange_policy, {
+    let alice = Fixture::new("alice", 34, vec![]).await;
+    let bob = Fixture::new("bob", 50, vec![]).await;
+    let mut policy = alice.policy();
+    let pair = recheck(
+        alice.input("alice"),
+        bob.input("bob"),
+        &Verification {
+            policy: &policy,
+            signed_schema: &alice.schema,
+        },
+        &clean,
+    )
+    .unwrap();
+    let offer = Offer::new(&pair, [7; 32], 1100, 1200).unwrap();
+    // A valid different action in the same authenticated settings cannot make
+    // the independently configured runtime action follow this peer credential.
+    policy.policy.expected_issuance_action = "other";
+    assert!(matches!(
+        inspect(
+            &offer,
+            alice.input("alice"),
+            bob.input("bob"),
+            &Verification {
+                policy: &policy,
+                signed_schema: &alice.schema,
+            },
+            alice.key(),
+            &clean,
+        ),
+        Err(Error::Publication)
+    ));
+});
 shared!(
     working_give_first_key_opens_exact_profile_without_releasing_a_key,
     {
