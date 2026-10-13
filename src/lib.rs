@@ -173,8 +173,94 @@ pub fn inspect(
     // decoder above. No unchecked or independently reconstructed data enters.
     let publication = cpfl::Publication::from_bytes(bytes)
         .expect("Search just verified these immutable publication bytes");
+    inspect_opened(pair, &publication, offered_key, verification, contact)
+}
+
+/// Authenticate a give-first capsule directly into the owner's current borrowed
+/// Envelope custody, then inspect the requester's original full profile. Both
+/// recipient capabilities are recreated from the exact signed publications under
+/// the supplied current policy; a caller cannot substitute a bare HPKE key.
+///
+/// This remains local inspection: the received read key is consumed and dropped,
+/// never cached or returned. No outgoing key, notification, replay acceptance,
+/// Mesh authority or durable commit receipt is created here.
+pub fn inspect_transfer(
+    offer: &Offer,
+    inputs: (csrh::Input<'_>, csrh::Input<'_>),
+    verification: &csrh::Verification<'_>,
+    transfer: &cnvl::KeyTransfer,
+    custody: &cnvl::Custodian<'_>,
+    contact: &impl Fn(&str) -> cshm::ContactCheck,
+) -> Result<Inspection, Error> {
+    offer.validate(verification.policy.policy.now)?;
+    let (requester, owner) = inputs;
+    let pair =
+        csrh::recheck(requester, owner, verification, contact).map_err(|_| Error::Publication)?;
+    if !offer.matches(&pair) {
+        return Err(Error::Binding);
+    }
+    // These same immutable, bounded publications just passed Profile and Guard.
+    // Keep their original bytes for Envelope's existing transcript framing.
+    let requester_publication = cpfl::Publication::from_bytes(requester.bytes)
+        .expect("Search just verified these immutable publication bytes");
+    let owner_publication = cpfl::Publication::from_bytes(owner.bytes)
+        .expect("Search just verified these immutable publication bytes");
+    let requester_bundle: cgrd::Bundle =
+        serde_json::from_slice(&requester_publication.public_bundle)
+            .map_err(|_| Error::Publication)?;
+    let owner_bundle: cgrd::Bundle =
+        serde_json::from_slice(&owner_publication.public_bundle).map_err(|_| Error::Publication)?;
+    let sender = cgrd::verify_recipient_with_contact(
+        &requester_bundle,
+        requester.member,
+        verification.policy,
+        verification.signed_schema,
+        contact,
+    )
+    .map_err(|_| Error::Publication)?;
+    let recipient = cgrd::verify_recipient_with_contact(
+        &owner_bundle,
+        owner.member,
+        verification.policy,
+        verification.signed_schema,
+        contact,
+    )
+    .map_err(|_| Error::Publication)?;
+    let binding = cnvl::TransferContext::new(
+        requester.bytes,
+        owner.bytes,
+        pair.requester().transcript().revision,
+        pair.owner().transcript().revision,
+        offer.nonce(),
+    )
+    .map_err(|_| Error::Binding)?;
+    let offered_key = custody
+        .receive(
+            transfer,
+            &pair.requester().context(),
+            &sender,
+            &recipient,
+            &binding,
+        )
+        .map_err(|_| Error::GiveFirst)?;
+    inspect_opened(
+        pair,
+        &requester_publication,
+        offered_key,
+        verification,
+        contact,
+    )
+}
+
+fn inspect_opened(
+    pair: csrh::CheckedPair,
+    publication: &cpfl::Publication,
+    offered_key: cnvl::ReadKey<'_>,
+    verification: &csrh::Verification<'_>,
+    contact: &impl Fn(&str) -> cshm::ContactCheck,
+) -> Result<Inspection, Error> {
     let profile = cpfl::open_full(
-        &publication,
+        publication,
         pair.requester(),
         &offered_key,
         &cpfl::PortableCodec,
