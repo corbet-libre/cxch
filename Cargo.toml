@@ -11,8 +11,8 @@ license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
 crate-type = ["rlib"]
 
 [dependencies]
-csrh = { git = "https://git.corbet.ch/corbet-foss/csrh.git", branch = "v01" }
-cpfl = { git = "https://git.corbet.ch/corbet-foss/cpfl.git", branch = "v01" }
+csrh = { git = "https://git.corbet.ch/corbet-foss/csrh.git", branch = "main" }
+cpfl = { git = "https://git.corbet.ch/corbet-foss/cpfl.git", branch = "main" }
 cgrd = { git = "https://git.corbet.ch/corbet-foss/cgrd", branch = "main", default-features = false }
 cshm = { git = "https://git.corbet.ch/corbet-foss/cshm", branch = "main" }
 cnvl = { git = "https://git.corbet.ch/corbet-foss/cnvl.git", branch = "v01" }
