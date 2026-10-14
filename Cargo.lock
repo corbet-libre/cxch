@@ -204,7 +204,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "browser-coverage-runtime"
+name = "browser-coverage-runtime-cxch"
 version = "0.0.0"
 dependencies = [
  "minicov 0.3.9",
@@ -585,7 +585,7 @@ dependencies = [
 name = "cxch"
 version = "0.1.0"
 dependencies = [
- "browser-coverage-runtime",
+ "browser-coverage-runtime-cxch",
  "cgrd",
  "ckmg",
  "cnvl",
